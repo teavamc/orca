@@ -1,0 +1,509 @@
+name: Desktop account check
+
+on:
+  push:
+    branches:
+      - desktop-hourly-check-0401
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux x64 check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install tools and verify packaged builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_DIR="/tmp/orca-check"
+          OUT_DIR="$WORK_DIR/results"
+          mkdir -p "$WORK_DIR/pkg" "$WORK_DIR/pkg-v14328" "$OUT_DIR"
+          timeout 120 sudo apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 update
+          timeout 300 sudo apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 install -y \
+            xvfb dbus gnome-keyring libsecret-1-0 libsecret-tools gcc
+
+          v="1.4.329-hourly.202612310401"
+          curl -fsSL --retry 3 "https://github.com/stablyai/orca-hourly/releases/download/v${v}/orca-ide_${v}_amd64.deb" -o "$WORK_DIR/app.deb"
+          echo "97be102b900f4eac6172f04e190c6c47aae9f356cab0c55bdd06af8e99811225  $WORK_DIR/app.deb" | sha256sum -c -
+          test "$(openssl dgst -binary -sha512 "$WORK_DIR/app.deb" | base64 -w0)" = "fhJIdky30nxl2YhDbCrCqpbBXN64FkIYF6vefuttJR4rFy1YzlG7BwkPG8aTx1/sosipKeGpzFfOiyBCxxbg/A=="
+          dpkg-deb -x "$WORK_DIR/app.deb" "$WORK_DIR/pkg"
+          DEB_VER="$(dpkg-deb -f "$WORK_DIR/app.deb" Version)"
+          test "$DEB_VER" = "1.4.329~hourly.202612310401"
+          HOST_BIN="$WORK_DIR/pkg/opt/Orca/resources/bin/orca-terminal-host"
+          HOST_SHA="$(sha256sum "$HOST_BIN" | awk '{print $1}')"
+
+          curl -fsSL --retry 3 "https://github.com/stablyai/orca/releases/download/v1.4.328/orca-ide_1.4.328_amd64.deb" -o "$WORK_DIR/old.deb"
+          echo "b51c933fc5cf390a9c09bf60f6c7333188e9b01584a3dab59ebe940e958beafd  $WORK_DIR/old.deb" | sha256sum -c -
+          test "$(openssl dgst -binary -sha512 "$WORK_DIR/old.deb" | base64 -w0)" = "zWB78nFbyFy6aFf8aGYfJYqez3nrZwOmAeeOKe23eOAomF8f+qMz2KALoGFFbd0ypYo+lpYjMr2Xzj79snlgTA=="
+          dpkg-deb -x "$WORK_DIR/old.deb" "$WORK_DIR/pkg-v14328"
+          OLD_VER="$(dpkg-deb -f "$WORK_DIR/old.deb" Version)"
+          test "$OLD_VER" = "1.4.328"
+          OLD_HOST_BIN="$WORK_DIR/pkg-v14328/opt/Orca/resources/bin/orca-terminal-host"
+          OLD_HOST_SHA="$(sha256sum "$OLD_HOST_BIN" | awk '{print $1}')"
+
+          {
+            echo "hourly_version=$DEB_VER"
+            echo "hourly_deb_sha256=97be102b900f4eac6172f04e190c6c47aae9f356cab0c55bdd06af8e99811225"
+            echo "hourly_host_version=$("$HOST_BIN" --version)"
+            echo "hourly_host_sha256=$HOST_SHA"
+            echo "compare_version=$OLD_VER"
+            echo "compare_deb_sha256=b51c933fc5cf390a9c09bf60f6c7333188e9b01584a3dab59ebe940e958beafd"
+            echo "compare_host_version=$("$OLD_HOST_BIN" --version)"
+            echo "compare_host_sha256=$OLD_HOST_SHA"
+          } | tee "$OUT_DIR/checksums.txt"
+
+          mkdir -p "$WORK_DIR/pw"
+          (cd "$WORK_DIR/pw" && npm install --no-fund --no-audit --ignore-scripts playwright-core@1.66.1)
+          echo "CHECK_TERM_HOST_BIN=$HOST_BIN" >> "$GITHUB_ENV"
+          echo "CHECK_TERM_HOST_SHA=$HOST_SHA" >> "$GITHUB_ENV"
+          echo "OLD_HOST_BIN=$OLD_HOST_BIN" >> "$GITHUB_ENV"
+          echo "OLD_HOST_SHA=$OLD_HOST_SHA" >> "$GITHUB_ENV"
+          echo "NODE_BIN=$(command -v node)" >> "$GITHUB_ENV"
+
+      - name: Build stand-ins and configure firewall
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_DIR="/tmp/orca-check"
+          BIN_DIR="$WORK_DIR/bin"
+          OUT_DIR="$WORK_DIR/results"
+          HARNESS="$PWD/.check-harness"
+          mkdir -p "$BIN_DIR" "$OUT_DIR"
+          chmod +x "$HARNESS"/*.mjs
+          gcc -O2 -DNODE_BIN="\"$NODE_BIN\"" -DSCRIPT_PATH="\"$HARNESS/standin-agy.mjs\"" -o "$BIN_DIR/agy" "$HARNESS/wrapper.c"
+          gcc -O2 -DNODE_BIN="\"$NODE_BIN\"" -DSCRIPT_PATH="\"$HARNESS/standin-codex.mjs\"" -o "$BIN_DIR/codex" "$HARNESS/wrapper.c"
+          gcc -O2 -DNODE_BIN="\"$NODE_BIN\"" -DSCRIPT_PATH="\"$HARNESS/standin-claude.mjs\"" -o "$BIN_DIR/claude" "$HARNESS/wrapper.c"
+          gcc -O2 -o "$BIN_DIR/stub" "$HARNESS/stub.c"
+          for name in acli aider amp ante antigravity auggie autohand cbc cline cn codebuddy codebuff command-code copilot crush cursor-agent devin droid dsh-tui dst freebuff gemini goose grok hermes jcode kilo kimi kimi-code kiro-cli mcode mimo mistral-vibe muse omp openclaude openclaw opencode opencode2 pi prime-agent qoder qodercli qoderclicn qodercn qwen reasonix traecli vibe zcode; do
+            cp "$BIN_DIR/stub" "$BIN_DIR/$name"
+          done
+          rm -f "$BIN_DIR/stub"
+          chmod 755 "$BIN_DIR"/*
+
+          CHECK_PATH="$BIN_DIR:$PATH"
+          {
+            for cmd in agy codex claude gemini cursor-agent opencode; do
+              echo "=== which -a $cmd ==="
+              PATH="$CHECK_PATH" which -a "$cmd"
+              test "$(PATH="$CHECK_PATH" command -v "$cmd")" = "$BIN_DIR/$cmd"
+            done
+            echo "=== versions ==="
+            PATH="$CHECK_PATH" CHECK_AGY_RUN_DIR="$WORK_DIR/probe" agy --version
+            PATH="$CHECK_PATH" CHECK_AGY_RUN_DIR="$WORK_DIR/probe" codex --version
+            PATH="$CHECK_PATH" CHECK_AGY_RUN_DIR="$WORK_DIR/probe" claude --version
+          } | tee "$OUT_DIR/standins.txt"
+          rm -rf "$WORK_DIR/probe"
+
+          sudo groupadd -f qa-net
+          QA_GID="$(getent group qa-net | cut -d: -f3)"
+          sudo iptables -I OUTPUT 1 -m owner --gid-owner "$QA_GID" ! -o lo -j REJECT
+          sudo iptables -I OUTPUT 1 -m owner --gid-owner "$QA_GID" -d 127.0.0.53 -j REJECT
+          sudo ip6tables -I OUTPUT 1 -m owner --gid-owner "$QA_GID" ! -o lo -j REJECT || sudo ip6tables -I OUTPUT 1 -m owner --gid-owner "$QA_GID" ! -o lo -j DROP
+          curl --noproxy '*' -ksI --connect-timeout 4 https://1.1.1.1 >/dev/null
+          if sudo setpriv --reuid="$(id -u)" --regid="$QA_GID" --clear-groups -- curl --noproxy '*' -ksI --connect-timeout 4 https://1.1.1.1 >/dev/null 2>&1; then
+            echo "Firewall failed to block external traffic" >&2
+            exit 1
+          fi
+          echo "qa-net gid=$QA_GID loopback-only verified" > "$OUT_DIR/firewall.txt"
+          echo "QA_GID=$QA_GID" >> "$GITHUB_ENV"
+
+      - name: Run hourly suite and v1.4.328 comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_DIR="/tmp/orca-check"
+          PW_PATH="$WORK_DIR/pw/node_modules/playwright-core"
+          hourly_rc=0
+          sudo setpriv --reuid="$(id -u)" --regid="$QA_GID" --clear-groups -- \
+            env CHECK_WORK_DIR="$WORK_DIR" CHECK_BIN_DIR="$WORK_DIR/bin" \
+            CHECK_OUT_DIR="$WORK_DIR/results" \
+            CHECK_BUILD_LABEL="v1.4.329-hourly.202612310401" \
+            CHECK_ELECTRON_BIN="$WORK_DIR/pkg/opt/Orca/orca-ide" \
+            CHECK_ASAR_PATH="$WORK_DIR/pkg/opt/Orca/resources/app.asar" \
+            CHECK_TERM_HOST_BIN="$CHECK_TERM_HOST_BIN" CHECK_TERM_HOST_SHA="$CHECK_TERM_HOST_SHA" \
+            PW_CORE_PATH="$PW_PATH" PATH="$PATH" HOME="$HOME" \
+            "$NODE_BIN" .check-harness/run-suite.mjs --mode hourly || hourly_rc=$?
+
+          compare_rc=0
+          mkdir -p "$WORK_DIR/results/compare-v14328"
+          sudo setpriv --reuid="$(id -u)" --regid="$QA_GID" --clear-groups -- \
+            env CHECK_WORK_DIR="$WORK_DIR" CHECK_BIN_DIR="$WORK_DIR/bin" \
+            CHECK_OUT_DIR="$WORK_DIR/results/compare-v14328" \
+            CHECK_BUILD_LABEL="v1.4.328" \
+            CHECK_ELECTRON_BIN="$WORK_DIR/pkg-v14328/opt/Orca/orca-ide" \
+            CHECK_ASAR_PATH="$WORK_DIR/pkg-v14328/opt/Orca/resources/app.asar" \
+            CHECK_TERM_HOST_BIN="$OLD_HOST_BIN" CHECK_TERM_HOST_SHA="$OLD_HOST_SHA" \
+            PW_CORE_PATH="$PW_PATH" PATH="$PATH" HOME="$HOME" \
+            "$NODE_BIN" .check-harness/run-suite.mjs --mode compare || compare_rc=$?
+
+          if [ "$hourly_rc" -ne 0 ] && [ -f "$WORK_DIR/results/summary.json" ]; then
+            FAILED_LIST="$("$NODE_BIN" -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log(Object.entries(s.cases||{}).filter(([,v])=>v==="failed").map(([k])=>k).join(","))' "$WORK_DIR/results/summary.json")"
+            if [ -n "$FAILED_LIST" ]; then
+              echo "Repeating failed cases on v1.4.328: $FAILED_LIST"
+              mkdir -p "$WORK_DIR/results/repeat-v14328"
+              sudo setpriv --reuid="$(id -u)" --regid="$QA_GID" --clear-groups -- \
+                env CHECK_WORK_DIR="$WORK_DIR" CHECK_BIN_DIR="$WORK_DIR/bin" \
+                CHECK_OUT_DIR="$WORK_DIR/results/repeat-v14328" \
+                CHECK_BUILD_LABEL="v1.4.328" \
+                CHECK_ELECTRON_BIN="$WORK_DIR/pkg-v14328/opt/Orca/orca-ide" \
+                CHECK_ASAR_PATH="$WORK_DIR/pkg-v14328/opt/Orca/resources/app.asar" \
+                CHECK_TERM_HOST_BIN="$OLD_HOST_BIN" CHECK_TERM_HOST_SHA="$OLD_HOST_SHA" \
+                PW_CORE_PATH="$PW_PATH" PATH="$PATH" HOME="$HOME" \
+                "$NODE_BIN" .check-harness/run-suite.mjs --mode hourly --cases "$FAILED_LIST" || true
+            fi
+          fi
+          test "$hourly_rc" -eq 0 && test "$compare_rc" -eq 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-linux
+          path: /tmp/orca-check/results/**
+          retention-days: 1
+
+  mac:
+    name: Mac arm64 check
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Verify packaged Mac build
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_DIR="/var/tmp/orca-check"
+          OUT_DIR="$WORK_DIR/results"
+          mkdir -p "$WORK_DIR/pkg" "$OUT_DIR"
+          v="1.4.329-hourly.202612310401"
+          curl -fsSL --retry 3 "https://github.com/stablyai/orca-hourly/releases/download/v${v}/Orca-${v}-arm64-mac.zip" -o "$WORK_DIR/app.zip"
+          echo "e19046b7f60577cbb22a915c7e41c69668b285450310e7de711235915a8f9a52  $WORK_DIR/app.zip" | shasum -a 256 -c -
+          test "$(openssl dgst -binary -sha512 "$WORK_DIR/app.zip" | base64)" = "TD6FOuXBVh44pbEF6SSHhfRlLdCYWP9RhbuVVDRm0OQYgDyRQcmzuy8sb+XtRonhYybmjjWNCo0UGXldSrcARw=="
+          ditto -x -k "$WORK_DIR/app.zip" "$WORK_DIR/pkg"
+          codesign --verify --deep --strict "$WORK_DIR/pkg/Orca.app"
+          APP_VER="$(plutil -extract CFBundleShortVersionString raw "$WORK_DIR/pkg/Orca.app/Contents/Info.plist")"
+          test "$APP_VER" = "$v"
+          TERM_HOST_HELPER="$WORK_DIR/pkg/Orca.app/Contents/Helpers/Orca Agents.app/Contents/MacOS/orca-terminal-host"
+          TERM_HOST_RES="$WORK_DIR/pkg/Orca.app/Contents/Resources/bin/orca-terminal-host"
+          test -x "$TERM_HOST_HELPER"
+          test -x "$TERM_HOST_RES"
+          SHA_H="$(shasum -a 256 "$TERM_HOST_HELPER" | awk '{print $1}')"
+          SHA_R="$(shasum -a 256 "$TERM_HOST_RES" | awk '{print $1}')"
+          {
+            echo "version=$APP_VER"
+            echo "zip_sha256=e19046b7f60577cbb22a915c7e41c69668b285450310e7de711235915a8f9a52"
+            echo "host_helper_sha256=$SHA_H"
+            echo "host_res_sha256=$SHA_R"
+            echo "codesign=verified"
+          } | tee "$OUT_DIR/checksums.txt"
+
+          mkdir -p "$WORK_DIR/pw"
+          (cd "$WORK_DIR/pw" && npm install --no-fund --no-audit --ignore-scripts playwright-core@1.66.1)
+          echo "CHECK_TERM_HOST_BIN=$TERM_HOST_HELPER" >> "$GITHUB_ENV"
+          echo "CHECK_TERM_HOST_SHA=$SHA_H,$SHA_R" >> "$GITHUB_ENV"
+          echo "NODE_BIN=$(command -v node)" >> "$GITHUB_ENV"
+
+      - name: Build stand-ins, disposable keychain and firewall
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_DIR="/var/tmp/orca-check"
+          BIN_DIR="$WORK_DIR/bin"
+          OUT_DIR="$WORK_DIR/results"
+          HARNESS="$PWD/.check-harness"
+          mkdir -p "$BIN_DIR" "$OUT_DIR"
+          chmod +x "$HARNESS"/*.mjs
+          clang -O2 -DNODE_BIN="\"$NODE_BIN\"" -DSCRIPT_PATH="\"$HARNESS/standin-agy.mjs\"" -o "$BIN_DIR/agy" "$HARNESS/wrapper.c"
+          clang -O2 -DNODE_BIN="\"$NODE_BIN\"" -DSCRIPT_PATH="\"$HARNESS/standin-codex.mjs\"" -o "$BIN_DIR/codex" "$HARNESS/wrapper.c"
+          clang -O2 -DNODE_BIN="\"$NODE_BIN\"" -DSCRIPT_PATH="\"$HARNESS/standin-claude.mjs\"" -o "$BIN_DIR/claude" "$HARNESS/wrapper.c"
+          clang -O2 -o "$BIN_DIR/stub" "$HARNESS/stub.c"
+          for name in acli aider amp ante antigravity auggie autohand cbc cline cn codebuddy codebuff command-code copilot crush cursor-agent devin droid dsh-tui dst freebuff gemini goose grok hermes jcode kilo kimi kimi-code kiro-cli mcode mimo mistral-vibe muse omp openclaude openclaw opencode opencode2 pi prime-agent qoder qodercli qoderclicn qodercn qwen reasonix traecli vibe zcode; do
+            cp "$BIN_DIR/stub" "$BIN_DIR/$name"
+          done
+          rm -f "$BIN_DIR/stub"
+          chmod 755 "$BIN_DIR"/*
+
+          CHECK_PATH="$BIN_DIR:/usr/bin:/bin:/usr/sbin:/sbin"
+          {
+            for cmd in agy codex claude gemini cursor-agent opencode; do
+              echo "=== which -a $cmd ==="
+              PATH="$CHECK_PATH" which -a "$cmd"
+              test "$(PATH="$CHECK_PATH" command -v "$cmd")" = "$BIN_DIR/$cmd"
+            done
+            echo "=== versions ==="
+            PATH="$CHECK_PATH" CHECK_AGY_RUN_DIR="$WORK_DIR/probe" agy --version
+            PATH="$CHECK_PATH" CHECK_AGY_RUN_DIR="$WORK_DIR/probe" codex --version
+            PATH="$CHECK_PATH" CHECK_AGY_RUN_DIR="$WORK_DIR/probe" claude --version
+          } | tee "$OUT_DIR/standins.txt"
+          rm -rf "$WORK_DIR/probe"
+
+          ORIG_DEF="$(security default-keychain -d user | tr -d ' "')"
+          echo "ORIG_DEFAULT_KEYCHAIN=$ORIG_DEF" >> "$GITHUB_ENV"
+          KC="$WORK_DIR/fixture.keychain-db"
+          KC_PW="check-keychain-pw"
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+          security list-keychains -d user -s "$KC" "$ORIG_DEF"
+          security default-keychain -d user -s "$KC"
+          echo "CHECK_MAC_KEYCHAIN=$KC" >> "$GITHUB_ENV"
+
+          cat > "$WORK_DIR/pf.conf" <<'EOF'
+          pass quick on lo0 all flags S/SA keep state
+          block return out quick proto tcp all group = 12
+          block return out quick proto udp all group = 12
+          EOF
+          sudo pfctl -f "$WORK_DIR/pf.conf"
+          sudo pfctl -e || true
+          set +e
+          sudo -u runner -g '#12' curl --noproxy '*' -ksI --connect-timeout 4 https://1.1.1.1 >/dev/null 2>&1
+          PROBE_RC=$?
+          set -e
+          test "$PROBE_RC" -ne 0
+          curl --noproxy '*' -ksI --connect-timeout 4 https://1.1.1.1 >/dev/null
+          {
+            cat "$WORK_DIR/pf.conf"
+            echo "Blocked probe exit code for group 12: $PROBE_RC"
+            echo "Runner outbound still online"
+          } > "$OUT_DIR/firewall.txt"
+
+      - name: Run hourly suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_DIR="/var/tmp/orca-check"
+          sudo -u runner -g '#12' env \
+            HOME="$HOME" USER="$USER" SHELL=/bin/zsh LANG=en_US.UTF-8 \
+            CHECK_WORK_DIR="$WORK_DIR" CHECK_BIN_DIR="$WORK_DIR/bin" \
+            CHECK_OUT_DIR="$WORK_DIR/results" \
+            CHECK_BUILD_LABEL="v1.4.329-hourly.202612310401" \
+            CHECK_ELECTRON_BIN="$WORK_DIR/pkg/Orca.app/Contents/MacOS/Orca" \
+            CHECK_ASAR_PATH="$WORK_DIR/pkg/Orca.app/Contents/Resources/app.asar" \
+            CHECK_TERM_HOST_BIN="$CHECK_TERM_HOST_BIN" CHECK_TERM_HOST_SHA="$CHECK_TERM_HOST_SHA" \
+            CHECK_MAC_KEYCHAIN="$CHECK_MAC_KEYCHAIN" \
+            PW_CORE_PATH="$WORK_DIR/pw/node_modules/playwright-core" \
+            PATH="$WORK_DIR/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+            "$NODE_BIN" .check-harness/run-suite.mjs --mode hourly
+
+      - name: Restore keychain and disable firewall
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          if [ -n "${ORIG_DEFAULT_KEYCHAIN:-}" ]; then
+            security list-keychains -d user -s "$ORIG_DEFAULT_KEYCHAIN"
+            security default-keychain -d user -s "$ORIG_DEFAULT_KEYCHAIN"
+          fi
+          if [ -n "${CHECK_MAC_KEYCHAIN:-}" ] && [ -f "$CHECK_MAC_KEYCHAIN" ]; then
+            security delete-keychain "$CHECK_MAC_KEYCHAIN" || rm -f "$CHECK_MAC_KEYCHAIN"
+          fi
+          sudo pfctl -d || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-mac
+          path: /var/tmp/orca-check/results/**
+          retention-days: 1
+
+  windows:
+    name: Windows x64 check
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Verify packaged Windows build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $workDir = 'C:\work\orca-check'
+          $outDir = Join-Path $workDir 'results'
+          $pkgDir = Join-Path $workDir 'pkg'
+          $pwDir = Join-Path $workDir 'pw'
+          New-Item -ItemType Directory -Force -Path $pkgDir, $outDir, $pwDir | Out-Null
+
+          $v = '1.4.329-hourly.202612310401'
+          $setupPath = Join-Path $workDir 'setup.exe'
+          & curl.exe -fsSL --retry 3 "https://github.com/stablyai/orca-hourly/releases/download/v$v/orca-windows-setup.exe" -o $setupPath
+          if ($LASTEXITCODE -ne 0) { throw 'setup download failed' }
+          $sha256 = (Get-FileHash -LiteralPath $setupPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sha256 -ne 'f836a87250c9689000cf025dc951d7c65a6d105e8bb18a605fc2f9e6bdd0088c') {
+            throw "SHA256 mismatch: $sha256"
+          }
+          $alg = [System.Security.Cryptography.SHA512]::Create()
+          $fs = [System.IO.File]::OpenRead($setupPath)
+          try { $sha512 = [Convert]::ToBase64String($alg.ComputeHash($fs)) } finally { $fs.Dispose(); $alg.Dispose() }
+          if ($sha512 -ne '1jQDLCujOVLZK8E+0ZtzHfpgEv5xKMspv+DT76OU1A22eFK9DU8o9A8Q3HUsffZZdrVBuH0eqUCvU4hgP3sAvQ==') {
+            throw "SHA512 mismatch: $sha512"
+          }
+
+          $z = 'C:\Program Files\7-Zip\7z.exe'
+          & $z x -y "-o$pkgDir" $setupPath | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw '7z outer extract failed' }
+          $nested = Join-Path $pkgDir '$PLUGINSDIR\app-64.7z'
+          if (!(Test-Path (Join-Path $pkgDir 'Orca.exe')) -and (Test-Path $nested)) {
+            & $z x -y "-o$pkgDir" $nested | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw '7z inner extract failed' }
+          }
+          $orca = (Resolve-Path (Join-Path $pkgDir 'Orca.exe')).Path
+          $asar = (Resolve-Path (Join-Path $pkgDir 'resources\app.asar')).Path
+          $hostBin = (Get-ChildItem -Path $pkgDir -Recurse -Filter 'orca-terminal-host.exe' | Select-Object -First 1).FullName
+          $hostSha = (Get-FileHash -LiteralPath $hostBin -Algorithm SHA256).Hash.ToLowerInvariant()
+          $asarVer = (& node -e "const fs=require('fs'),fd=fs.openSync(process.argv[1],'r'),h=Buffer.alloc(16);fs.readSync(fd,h,0,16,0);const hdrLen=h.readUInt32LE(12),hb=Buffer.alloc(hdrLen);fs.readSync(fd,hb,0,hdrLen,16);const j=JSON.parse(hb.toString('utf8')),e=j.files['package.json'],base=8+h.readUInt32LE(4),b=Buffer.alloc(e.size);fs.readSync(fd,b,0,e.size,base+Number(e.offset));fs.closeSync(fd);console.log(JSON.parse(b.toString('utf8')).version)" $asar).Trim()
+          if ($asarVer -ne $v) { throw "asar version mismatch: got $asarVer expected $v" }
+
+          @(
+            "version=$asarVer"
+            "setup_sha256=$sha256"
+            "setup_sha512=$sha512"
+            "host_sha256=$hostSha"
+          ) | Set-Content -Path (Join-Path $outDir 'checksums.txt')
+
+          Push-Location $pwDir
+          & npm install --no-fund --no-audit --ignore-scripts playwright-core@1.66.1
+          if ($LASTEXITCODE -ne 0) { throw 'npm install playwright-core failed' }
+          Pop-Location
+
+          "CHECK_ELECTRON_BIN=$orca" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CHECK_ASAR_PATH=$asar" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CHECK_TERM_HOST_BIN=$hostBin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CHECK_TERM_HOST_SHA=$hostSha" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Compile stand-ins and configure firewall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $workDir = 'C:\work\orca-check'
+          $binDir = Join-Path $workDir 'bin'
+          $outDir = Join-Path $workDir 'results'
+          $pkgDir = Join-Path $workDir 'pkg'
+          New-Item -ItemType Directory -Force -Path $binDir, $outDir | Out-Null
+
+          $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          $nodeExe = (Get-Command node.exe).Source
+          Copy-Item -LiteralPath $nodeExe -Destination (Join-Path $binDir 'run-agy.exe') -Force
+          Copy-Item -LiteralPath $nodeExe -Destination (Join-Path $binDir 'run-codex.exe') -Force
+          Copy-Item -LiteralPath $nodeExe -Destination (Join-Path $binDir 'run-claude.exe') -Force
+          Copy-Item -LiteralPath '.check-harness\standin-agy.mjs' -Destination (Join-Path $binDir 'standin-agy.mjs') -Force
+          Copy-Item -LiteralPath '.check-harness\standin-codex.mjs' -Destination (Join-Path $binDir 'standin-codex.mjs') -Force
+          Copy-Item -LiteralPath '.check-harness\standin-claude.mjs' -Destination (Join-Path $binDir 'standin-claude.mjs') -Force
+
+          & $csc /nologo /optimize "/out:$binDir\cred-tool.exe" '.check-harness\cred-tool.cs'
+          if ($LASTEXITCODE -ne 0) { throw 'csc cred-tool failed' }
+          & $csc /nologo /optimize /define:AGENT_AGY "/out:$binDir\agy.exe" '.check-harness\shim.cs'
+          if ($LASTEXITCODE -ne 0) { throw 'csc agy failed' }
+          & $csc /nologo /optimize /define:AGENT_CODEX "/out:$binDir\codex.exe" '.check-harness\shim.cs'
+          if ($LASTEXITCODE -ne 0) { throw 'csc codex failed' }
+          & $csc /nologo /optimize /define:AGENT_CLAUDE "/out:$binDir\claude.exe" '.check-harness\shim.cs'
+          if ($LASTEXITCODE -ne 0) { throw 'csc claude failed' }
+
+          $others = @('acli','aider','amp','ante','antigravity','auggie','autohand','cbc','cline','cn','codebuddy','codebuff','command-code','copilot','crush','cursor-agent','devin','droid','dsh-tui','dst','freebuff','gemini','goose','grok','hermes','jcode','kilo','kimi','kimi-code','kiro-cli','mcode','mimo','mistral-vibe','muse','omp','openclaude','openclaw','opencode','opencode2','pi','prime-agent','qoder','qodercli','qoderclicn','qodercn','qwen','reasonix','traecli','vibe','zcode')
+          foreach ($n in $others) {
+            Set-Content -Path (Join-Path $binDir "$n.cmd") -Value "@exit /b 127" -Encoding ascii
+          }
+
+          $env:PATH = "$binDir;$env:PATH"
+          $probeDir = Join-Path $workDir 'probe'
+          New-Item -ItemType Directory -Force -Path $probeDir | Out-Null
+          $env:CHECK_AGY_RUN_DIR = $probeDir
+          $whereAgy = (& where.exe agy | Select-Object -First 1).Trim()
+          $whereCodex = (& where.exe codex | Select-Object -First 1).Trim()
+          $whereClaude = (& where.exe claude | Select-Object -First 1).Trim()
+          if ($whereAgy.ToLowerInvariant() -ne (Join-Path $binDir 'agy.exe').ToLowerInvariant()) { throw "agy PATH mismatch: $whereAgy" }
+          if ($whereCodex.ToLowerInvariant() -ne (Join-Path $binDir 'codex.exe').ToLowerInvariant()) { throw "codex PATH mismatch: $whereCodex" }
+          if ($whereClaude.ToLowerInvariant() -ne (Join-Path $binDir 'claude.exe').ToLowerInvariant()) { throw "claude PATH mismatch: $whereClaude" }
+          @(
+            "agy=$whereAgy version=$((& $whereAgy --version).Trim())"
+            "codex=$whereCodex version=$((& $whereCodex --version).Trim())"
+            "claude=$whereClaude version=$((& $whereClaude --version).Trim())"
+            "cred_before=$((& "$binDir\cred-tool.exe" check).Trim())"
+          ) | Set-Content -Path (Join-Path $outDir 'standins.txt')
+          Remove-Item -Recurse -Force $probeDir
+
+          Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True
+          $probeExe = Join-Path $workDir 'probe-curl.exe'
+          Copy-Item -LiteralPath 'C:\Windows\System32\curl.exe' -Destination $probeExe -Force
+          $exes = New-Object System.Collections.Generic.List[string]
+          $exes.Add($probeExe)
+          foreach ($d in @($pkgDir, $binDir)) {
+            Get-ChildItem -Path $d -Recurse -Filter '*.exe' | ForEach-Object { $exes.Add($_.FullName) }
+          }
+          $ipv4Blocked = @('0.0.0.0-126.255.255.255', '128.0.0.0-255.255.255.255')
+          $ipv6Blocked = '::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff'
+          $idx = 0
+          foreach ($exePath in ($exes | Select-Object -Unique)) {
+            $idx++
+            New-NetFirewallRule -DisplayName "DeskCheck4-$idx" -Group 'DeskCheck' -Direction Outbound -Action Block -Profile Any -Enabled True -Program $exePath -RemoteAddress $ipv4Blocked | Out-Null
+            New-NetFirewallRule -DisplayName "DeskCheck6-$idx" -Group 'DeskCheck' -Direction Outbound -Action Block -Profile Any -Enabled True -Program $exePath -RemoteAddress $ipv6Blocked | Out-Null
+          }
+          & C:\Windows\System32\curl.exe --noproxy '*' -ksI --connect-timeout 6 https://1.1.1.1 *> $null
+          if ($LASTEXITCODE -ne 0) { throw "unblocked curl failed ($LASTEXITCODE)" }
+          & $probeExe --noproxy '*' -ksI --connect-timeout 5 https://1.1.1.1 *> $null
+          $blockedRc = $LASTEXITCODE
+          $global:LASTEXITCODE = 0
+          if ($blockedRc -eq 0) { throw 'firewall did not block probe-curl.exe' }
+          @(
+            "firewall_rules_exes=$idx"
+            "unblocked_probe=ok"
+            "blocked_probe_rc=$blockedRc"
+          ) | Set-Content -Path (Join-Path $outDir 'firewall.txt')
+
+      - name: Run hourly suite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $workDir = 'C:\work\orca-check'
+          $env:CHECK_WORK_DIR = $workDir
+          $env:CHECK_BIN_DIR = Join-Path $workDir 'bin'
+          $env:CHECK_OUT_DIR = Join-Path $workDir 'results'
+          $env:CHECK_BUILD_LABEL = 'v1.4.329-hourly.202612310401'
+          $env:PW_CORE_PATH = Join-Path $workDir 'pw\node_modules\playwright-core'
+          # Explicitly preserve runner PSModuleAnalysisCachePath for the app
+          if ($env:PSModuleAnalysisCachePath) {
+            Write-Host "Passing PSModuleAnalysisCachePath=$($env:PSModuleAnalysisCachePath)"
+          }
+          & node .check-harness/run-suite.mjs --mode hourly
+          $rc = $LASTEXITCODE
+          if ($rc -ne 0) { exit $rc }
+
+      - name: Clean disposable credentials
+        if: always()
+        shell: pwsh
+        run: |
+          $credTool = 'C:\work\orca-check\bin\cred-tool.exe'
+          if (Test-Path $credTool) {
+            & $credTool delete gemini:antigravity | Out-Null
+            & $credTool delete gemini:antigravity-unified | Out-Null
+            & $credTool check | Tee-Object -FilePath 'C:\work\orca-check\results\cred-after.txt'
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-windows
+          path: C:\work\orca-check\results\**
+          retention-days: 1
