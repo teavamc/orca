@@ -223,6 +223,18 @@ export async function connectInspector({ port, asarPath, logFile }) {
       'agySwitchDeferral.defer'
     )
   }
+  const stillValidMatch = /let (\w+)=P\.mIt\.get\(\)\.revision,(\w+)=P\.fRt\(\),[^;]*(\w+)=\(\)=>P\.W3\((\w+),`antigravity`\)&&(\w+)\(\)&&P\.mIt\.get\(\)\.revision===\1&&P\.fRt\(\)===\2/.exec(lazySrc)
+  if (stillValidMatch) {
+    const bodyIdx = stillValidMatch.index + stillValidMatch[0].indexOf('()=>') + 4
+    const [, revVar, envVar, , setVar, sameVar] = stillValidMatch
+    await setCond(
+      lazyMisc.name,
+      lazySrc,
+      bodyIdx,
+      `(console.log("CHK_LP",JSON.stringify({event:"stillValid",autoOn:P.W3(${setVar},"antigravity"),sameSet:${sameVar}(),signInInit:${revVar},signInNow:P.mIt.get().revision,envInit:${envVar},envNow:P.fRt(),t:Date.now()})),false)`,
+      'agySwitch.stillValid'
+    )
+  }
 
   record({ event: 'inspectorReady', backendFile: backend.name, lazyMiscFile: lazyMisc.name, breakpoints: bpSummary, t: Date.now() })
 
