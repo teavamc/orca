@@ -239,8 +239,8 @@ function inspectLiveTerminalHost(userDataDir) {
     }
   } else if (IS_WIN) {
     const escaped = userDataDir.replaceAll("'", "''")
-    const psCmd = `Get-CimInstance Win32_Process -Filter "Name='orca-terminal-host.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf('${escaped}', [System.StringComparison]::OrdinalIgnoreCase) -ge 0 } | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress`
-    const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', psCmd], { encoding: 'utf8', timeout: 10_000 })
+    const psCmd = `for ($i = 0; $i -lt 4; $i++) { $p = @(Get-CimInstance Win32_Process -Filter "Name='orca-terminal-host.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf('${escaped}', [System.StringComparison]::OrdinalIgnoreCase) -ge 0 } | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine); if ($p.Count -gt 0) { $p | ConvertTo-Json -Compress; break }; Start-Sleep -Milliseconds 500 }`
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psCmd], { encoding: 'utf8', timeout: 25_000 })
     const raw = (r.stdout || '').trim()
     if (raw) {
       try {
@@ -895,6 +895,7 @@ class AppCase {
         asarPath: ASAR_PATH,
         logFile: this.inspectorLogPath
       })
+      this.inspectorReadyAt = Date.now()
     }
   }
 
@@ -1014,10 +1015,57 @@ class AppCase {
     return { uiClicked: false, direct: false }
   }
 
-  async waitForShellTtlBeforeLaunch() {
-    if (IS_WIN) return
-    const waitMs = Math.max(0, 10_800 - (Date.now() - (this.seededAt || Date.now())))
-    if (waitMs > 0) await sleep(waitMs)
+  async settleShellEnvRefresh() {
+    if (IS_WIN || !this.inspector) return
+    const latestShellEv = () => {
+      for (let i = this.inspector.events.length - 1; i >= 0; i--) {
+        const e = this.inspector.events[i]
+        if ((e.event === 'shellEnvCaptured' || e.event === 'shellEnvCheck') && Number.isFinite(e.attemptedAt)) {
+          return e
+        }
+      }
+      return null
+    }
+    const probeRefresh = async (agent) => {
+      await this.rpc('preflight.agentModels', { worktreeId: this.worktreeId, agent }).catch(() => {})
+    }
+    // Probe once to learn exact entry.attemptedAt (and trigger refresh immediately if already stale).
+    const startIdx = this.inspector.events.length
+    let ev = latestShellEv()
+    if (!ev || Date.now() - ev.attemptedAt >= 3000) {
+      await probeRefresh('codex')
+      await sleep(500)
+      ev = latestShellEv()
+    }
+    if (ev && Date.now() - ev.attemptedAt < 3000) {
+      log(`[${this.caseId}] shellEnvFresh ageMs=${Date.now() - ev.attemptedAt} rev=${ev.rev ?? '?'}`)
+      return
+    }
+    // Wait until the 10 s login-shell TTL expires, then trigger a clean capture so the upcoming 3 s read has > 9 s of clean TTL.
+    const agents = ['codex', 'claude', 'antigravity']
+    for (let attempt = 0; attempt < agents.length; attempt++) {
+      ev = latestShellEv()
+      const baseAt = ev && Number.isFinite(ev.attemptedAt) ? ev.attemptedAt : (this.inspectorReadyAt || this.launchedAt || Date.now())
+      const waitMs = Math.max(0, 10_400 - (Date.now() - baseAt))
+      if (waitMs > 0) await sleep(waitMs)
+      const capIdx = this.inspector.events.length
+      await probeRefresh(agents[attempt])
+      const cap = await this.inspector
+        .waitEvent((e) => e.event === 'shellEnvCaptured', 2500, capIdx, 'shellEnvCaptured')
+        .then((r) => r.hit, () => null)
+      if (cap) {
+        log(`[${this.caseId}] shellEnvSettled rev=${cap.rev} ageMs=${Date.now() - cap.attemptedAt} attempt=${attempt + 1}`)
+        return
+      }
+      const afterEv = latestShellEv()
+      if (afterEv && Date.now() - afterEv.attemptedAt < 3000) {
+        log(`[${this.caseId}] shellEnvFreshAfterProbe ageMs=${Date.now() - afterEv.attemptedAt} attempt=${attempt + 1}`)
+        return
+      }
+      await sleep(1000)
+    }
+    const finalEv = latestShellEv()
+    log(`[${this.caseId}] shellEnvUnsettled events=${this.inspector.events.length - startIdx} ageMs=${finalEv ? Date.now() - finalEv.attemptedAt : 'unknown'}`)
   }
 
   async startHeldRead({ id, holdMs = 3000 }) {
@@ -1178,7 +1226,6 @@ async function runCase1Trial(tag, trialNum, captureShot = false) {
     await app.launch(true)
     app.writeScenario(baseScenario())
     const ids = await app.seedAccounts({ refreshTags: IS_LINUX ? ['b', 'a'] : ['b', 'c', 'a'], initialSelect: 'a' })
-    if (tag === 'hourly') await app.waitForShellTtlBeforeLaunch()
 
     const { ptyId } = await app.launchTerminalAgent('antigravity', 'SEED_TERM CTX_TERM')
     const { hit: startA } = await app.waitAgyEvent((e) => e.event === 'terminal/start' && e.account === 'A', 25_000, 0, 'terminal start A')
@@ -1209,6 +1256,7 @@ async function runCase1Trial(tag, trialNum, captureShot = false) {
       }
     }
 
+    if (tag === 'hourly') await app.settleShellEnvRefresh()
     const hold = await app.startHeldRead({ id: caseId, holdMs: 3000 })
     const beforeLimitIdx = app.readAgyEvents().length
     await app.ptyWrite(ptyId, 'TRIGGER_LIMIT_A please continue\r')
@@ -1311,7 +1359,6 @@ async function runCase2Trial(trialNum) {
     await app.launch(true)
     app.writeScenario(baseScenario())
     const ids = await app.seedAccounts({ refreshTags: IS_LINUX ? ['b', 'a'] : ['b', 'c', 'a'], initialSelect: 'a' })
-    await app.waitForShellTtlBeforeLaunch()
 
     const coord = await app.rpc('terminal.create', {
       worktree: `path:${app.repoDir}`,
@@ -1342,6 +1389,7 @@ async function runCase2Trial(trialNum) {
     await app.waitAgyEvent((e) => e.event === 'terminal/worker_wait_gate' && e.account === 'A', 25_000, 0, 'worker wait gate')
     const hostProof = inspectLiveTerminalHost(app.userData)
 
+    await app.settleShellEnvRefresh()
     const hold = await app.startHeldRead({ id: caseId, holdMs: 3000 })
     const beforeLimitIdx = app.readAgyEvents().length
     fs.writeFileSync(path.join(app.runDir, 'worker-fire-limit'), '1')
@@ -1563,7 +1611,6 @@ async function runCase4() {
     await app.launch(true)
     app.writeScenario(baseScenario())
     const ids = await app.seedAccounts({ refreshTags: IS_LINUX ? ['b', 'a'] : ['b', 'c', 'a'], initialSelect: 'a' })
-    if (tag === 'hourly') await app.waitForShellTtlBeforeLaunch()
 
     const { ptyId } = await app.launchTerminalAgent('antigravity', 'SEED_TERM CTX_TERM')
     await app.waitAgyEvent(
@@ -1575,6 +1622,7 @@ async function runCase4() {
     const hostProof = inspectLiveTerminalHost(app.userData)
     await sleep(400)
 
+    await app.settleShellEnvRefresh()
     const hold = await app.startHeldRead({ id: caseId, holdMs: 3500 })
     const beforeLimit = app.readAgyEvents().length
     await app.ptyWrite(ptyId, 'TRIGGER_LIMIT_A manual pick race\r')

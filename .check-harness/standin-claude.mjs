@@ -104,33 +104,54 @@ function invokeClaudeHook(eventName, extra = {}) {
     model: 'claude-sonnet-4-6',
     ...extra
   })
-  if (isWin) {
-    const candidates = [path.join(claudeDir, 'settings.json'), path.join(homeDir, '.claude', 'settings.json')]
-    const settingsFile = candidates.find((p) => fs.existsSync(p))
-    if (settingsFile) {
-      try {
-        const cfg = JSON.parse(fs.readFileSync(settingsFile, 'utf8'))
-        const groups = cfg?.hooks?.[eventName] || []
-        for (const grp of groups) {
-          const list = Array.isArray(grp?.hooks) ? grp.hooks : [grp]
-          for (const h of list) {
-            if (h?.type === 'command' && typeof h.command === 'string' && h.command.trim()) {
-              spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', h.command], {
-                input: payload,
-                encoding: 'utf8',
-                timeout: 6000,
-                env: { ...process.env, ORCA_HOOK_AGENT_PID: String(parentPid) }
-              })
-            }
+  const pluginDir = opt(['--plugin-dir'])
+  const jsonCandidates = [
+    path.join(claudeDir, 'settings.json'),
+    path.join(homeDir, '.claude', 'settings.json'),
+    ...(pluginDir ? [path.join(pluginDir, 'hooks', 'hooks.json')] : [])
+  ]
+  const seenCmds = new Set()
+  let ranCount = 0
+  const sources = []
+  for (const cfgPath of jsonCandidates) {
+    if (!fs.existsSync(cfgPath)) continue
+    try {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'))
+      const groups = cfg?.hooks?.[eventName] || []
+      if (!Array.isArray(groups) || groups.length === 0) continue
+      for (const grp of groups) {
+        const list = Array.isArray(grp?.hooks) ? grp.hooks : [grp]
+        for (const h of list) {
+          if (h?.type !== 'command' || typeof h.command !== 'string' || !h.command.trim()) continue
+          const cmdStr = pluginDir ? h.command.replaceAll('${CLAUDE_PLUGIN_ROOT}', pluginDir) : h.command
+          if (seenCmds.has(cmdStr)) continue
+          seenCmds.add(cmdStr)
+          if (isWin) {
+            spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', cmdStr], {
+              input: payload,
+              encoding: 'utf8',
+              timeout: 6000,
+              env: { ...process.env, ORCA_HOOK_AGENT_PID: String(parentPid) }
+            })
+          } else {
+            spawnSync('/bin/sh', ['-c', cmdStr], {
+              input: payload,
+              encoding: 'utf8',
+              timeout: 6000,
+              env: { ...process.env, ORCA_HOOK_AGENT_PID: String(parentPid) }
+            })
           }
+          ranCount++
+          sources.push(path.basename(cfgPath))
         }
-        logEvent('hook', { eventName, conversationId })
-        return
-      } catch (err) {
-        logEvent('hook_error', { eventName, error: String(err) })
-        return
       }
+    } catch (err) {
+      logEvent('hook_error', { eventName, file: cfgPath, error: String(err) })
     }
+  }
+  if (ranCount > 0) {
+    logEvent('hook', { eventName, conversationId, ranCount, sources })
+    return
   }
   const hookFile = isWin ? 'claude-hook.cmd' : 'claude-hook.sh'
   const candidates = [
@@ -146,19 +167,19 @@ function invokeClaudeHook(eventName, extra = {}) {
     if (isWin) {
       execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', hookScript], {
         input: payload,
-        env: process.env,
+        env: { ...process.env, ORCA_HOOK_AGENT_PID: String(parentPid) },
         stdio: ['pipe', 'ignore', 'ignore'],
         timeout: 6000
       })
     } else {
       execFileSync('/bin/sh', [hookScript], {
         input: payload,
-        env: process.env,
+        env: { ...process.env, ORCA_HOOK_AGENT_PID: String(parentPid) },
         stdio: ['pipe', 'ignore', 'ignore'],
         timeout: 6000
       })
     }
-    logEvent('hook', { eventName, conversationId })
+    logEvent('hook', { eventName, conversationId, ranCount: 1, sources: [hookFile] })
   } catch (err) {
     logEvent('hook_error', { eventName, error: String(err) })
   }

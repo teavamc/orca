@@ -32,10 +32,32 @@ export function readAsarMainChunks(asarPath) {
     if (!backendName || !lazyMiscName) {
       throw new Error(`Missing chunks in ${asarPath}: backend=${backendName} lazyMisc=${lazyMiscName}`)
     }
-    return {
-      backend: readEntry(backendName),
-      lazyMisc: readEntry(lazyMiscName)
+    const backend = readEntry(backendName)
+    const lazyMisc = readEntry(lazyMiscName)
+    let shellEnvChunk = null
+    const findShellEnv = (entry) => entry && entry.src.includes('lastRank') && entry.src.includes('refreshAfterMs')
+    if (findShellEnv(backend)) shellEnvChunk = backend
+    else if (findShellEnv(lazyMisc)) shellEnvChunk = lazyMisc
+    else {
+      for (const name of Object.keys(chunks)) {
+        if (!name.endsWith('.js') || name === backendName || name === lazyMiscName) continue
+        const ent = readEntry(name)
+        if (findShellEnv(ent)) {
+          shellEnvChunk = ent
+          break
+        }
+      }
+      if (!shellEnvChunk) {
+        const idxEntry = meta?.files?.out?.files?.main?.files?.['index.js']
+        if (idxEntry) {
+          const buf = Buffer.alloc(idxEntry.size)
+          fs.readSync(fd, buf, 0, idxEntry.size, base + Number(idxEntry.offset))
+          const ent = { name: 'index.js', src: buf.toString('utf8') }
+          if (findShellEnv(ent)) shellEnvChunk = ent
+        }
+      }
     }
+    return { backend, lazyMisc, shellEnvChunk }
   } finally {
     fs.closeSync(fd)
   }
@@ -114,7 +136,7 @@ export async function connectInspector({ port, asarPath, logFile }) {
   await call('Runtime.enable')
   await call('Debugger.enable')
 
-  const { backend, lazyMisc } = readAsarMainChunks(asarPath)
+  const { backend, lazyMisc, shellEnvChunk } = readAsarMainChunks(asarPath)
   const bpSummary = []
 
   async function setCond(fileName, src, idx, condition, label) {
@@ -236,7 +258,34 @@ export async function connectInspector({ port, asarPath, logFile }) {
     )
   }
 
-  record({ event: 'inspectorReady', backendFile: backend.name, lazyMiscFile: lazyMisc.name, breakpoints: bpSummary, t: Date.now() })
+  if (shellEnvChunk) {
+    const capMatch = /(\w+)\.lastRank\s*=\s*\w+\s*[,;]\s*(?:\+\+(\w+)|(\w+)\+\+)/.exec(shellEnvChunk.src)
+    if (capMatch) {
+      const entryVar = capMatch[1]
+      const revVar = capMatch[2] || capMatch[3]
+      await setCond(
+        shellEnvChunk.name,
+        shellEnvChunk.src,
+        capMatch.index,
+        `(console.log("CHK_LP",JSON.stringify({event:"shellEnvCaptured",attemptedAt:${entryVar}.attemptedAt,rev:${revVar}+1,t:Date.now()})),false)`,
+        'loginShellEnv.captured'
+      )
+    }
+    const chkMatch = /Date\.now\(\)\s*-\s*(\w+)\.attemptedAt\s*>=\s*(\w+)\.refreshAfterMs/.exec(shellEnvChunk.src)
+    if (chkMatch) {
+      const entryVar = chkMatch[1]
+      const optVar = chkMatch[2]
+      await setCond(
+        shellEnvChunk.name,
+        shellEnvChunk.src,
+        chkMatch.index,
+        `(console.log("CHK_LP",JSON.stringify({event:"shellEnvCheck",attemptedAt:${entryVar}.attemptedAt,ageMs:Date.now()-${entryVar}.attemptedAt,refreshAfterMs:${optVar}.refreshAfterMs,t:Date.now()})),false)`,
+        'loginShellEnv.check'
+      )
+    }
+  }
+
+  record({ event: 'inspectorReady', backendFile: backend.name, lazyMiscFile: lazyMisc.name, shellEnvFile: shellEnvChunk?.name || null, breakpoints: bpSummary, t: Date.now() })
 
   return {
     events,
