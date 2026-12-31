@@ -544,7 +544,8 @@ class AppCase {
         activeWorktreeId: this.worktreeId,
         activeRepoId: repoId,
         contextualToursAutoEligible: false,
-        usagePercentageDisplayChangeNoticeDismissed: true
+        usagePercentageDisplayChangeNoticeDismissed: true,
+        starNagCompleted: true
       },
       onboarding: {
         flowVersion: 4,
@@ -980,6 +981,7 @@ class AppCase {
     await this.rpc('accounts.antigravitySelect', { target: { runtime: 'host' }, accountId: ids[initialSelect], runningSessions: 'keep' })
     await sleep(400)
     if (savedScenario) this.writeScenario(savedScenario)
+    this.seededAt = Date.now()
     return ids
   }
 
@@ -1012,16 +1014,10 @@ class AppCase {
     return { uiClicked: false, direct: false }
   }
 
-  async settleShellEnvRefresh() {
+  async waitForShellTtlBeforeLaunch() {
     if (IS_WIN) return
-    const waitMs = Math.max(0, 10_600 - (Date.now() - (this.launchedAt || Date.now())))
+    const waitMs = Math.max(0, 10_800 - (Date.now() - (this.seededAt || Date.now())))
     if (waitMs > 0) await sleep(waitMs)
-    await this.page
-      .evaluate(() => {
-        void window.api.rateLimits?.refreshAntigravity?.()?.catch?.(() => {})
-      })
-      .catch(() => {})
-    await sleep(1200)
   }
 
   async startHeldRead({ id, holdMs = 3000 }) {
@@ -1182,6 +1178,7 @@ async function runCase1Trial(tag, trialNum, captureShot = false) {
     await app.launch(true)
     app.writeScenario(baseScenario())
     const ids = await app.seedAccounts({ refreshTags: IS_LINUX ? ['b', 'a'] : ['b', 'c', 'a'], initialSelect: 'a' })
+    if (tag === 'hourly') await app.waitForShellTtlBeforeLaunch()
 
     const { ptyId } = await app.launchTerminalAgent('antigravity', 'SEED_TERM CTX_TERM')
     const { hit: startA } = await app.waitAgyEvent((e) => e.event === 'terminal/start' && e.account === 'A', 25_000, 0, 'terminal start A')
@@ -1212,7 +1209,6 @@ async function runCase1Trial(tag, trialNum, captureShot = false) {
       }
     }
 
-    await app.settleShellEnvRefresh()
     const hold = await app.startHeldRead({ id: caseId, holdMs: 3000 })
     const beforeLimitIdx = app.readAgyEvents().length
     await app.ptyWrite(ptyId, 'TRIGGER_LIMIT_A please continue\r')
@@ -1315,6 +1311,7 @@ async function runCase2Trial(trialNum) {
     await app.launch(true)
     app.writeScenario(baseScenario())
     const ids = await app.seedAccounts({ refreshTags: IS_LINUX ? ['b', 'a'] : ['b', 'c', 'a'], initialSelect: 'a' })
+    await app.waitForShellTtlBeforeLaunch()
 
     const coord = await app.rpc('terminal.create', {
       worktree: `path:${app.repoDir}`,
@@ -1345,7 +1342,6 @@ async function runCase2Trial(trialNum) {
     await app.waitAgyEvent((e) => e.event === 'terminal/worker_wait_gate' && e.account === 'A', 25_000, 0, 'worker wait gate')
     const hostProof = inspectLiveTerminalHost(app.userData)
 
-    await app.settleShellEnvRefresh()
     const hold = await app.startHeldRead({ id: caseId, holdMs: 3000 })
     const beforeLimitIdx = app.readAgyEvents().length
     fs.writeFileSync(path.join(app.runDir, 'worker-fire-limit'), '1')
@@ -1567,6 +1563,7 @@ async function runCase4() {
     await app.launch(true)
     app.writeScenario(baseScenario())
     const ids = await app.seedAccounts({ refreshTags: IS_LINUX ? ['b', 'a'] : ['b', 'c', 'a'], initialSelect: 'a' })
+    if (tag === 'hourly') await app.waitForShellTtlBeforeLaunch()
 
     const { ptyId } = await app.launchTerminalAgent('antigravity', 'SEED_TERM CTX_TERM')
     await app.waitAgyEvent(
@@ -1871,19 +1868,16 @@ async function runCase6() {
       .first()
     if (await usageBtn.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) {
       await usageBtn.click({ force: true })
-      await sleep(500)
+      await sleep(450)
       const claudeRow = app.page
-        .locator('[role="menu"]:visible')
-        .getByText('Claude', { exact: true })
+        .locator('[data-slot="dropdown-menu-sub-trigger"]:has-text("Claude"), [role="menu"] :text-is("Claude")')
         .first()
       if (await claudeRow.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) {
-        await claudeRow.hover({ force: true }).catch(() => {})
-        await sleep(500)
-        await claudeRow.click({ force: true }).catch(() => {})
-        await sleep(500)
+        await claudeRow.hover({ force: true })
+        await sleep(450)
         const optB = app.page
-          .locator('[role="menu"]:visible')
-          .getByText(/Claude Account B|claude-b@example\.invalid/i)
+          .locator('[role="menuitem"]:visible, [role="menuitemradio"]:visible')
+          .filter({ hasText: /Claude Account B|claude-b@example\.invalid/i })
           .first()
         if (await optB.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) {
           await optB.click({ force: true })
@@ -1894,14 +1888,16 @@ async function runCase6() {
     if (!clickedClaudeMenu) {
       await app.page.keyboard.press('Escape').catch(() => {})
       await app.dismissPopups()
-      await app.page.evaluate(() => window.api.claudeAccounts.select({ accountId: 'claude-acct-b', runtime: 'host', runningSessions: 'restart' }).catch(() => {}))
+      await app.page.evaluate(() => window.api.claudeAccounts.select({ accountId: 'claude-acct-b', runtime: 'host' }).catch(() => {}))
     }
     await app.dismissPopups()
     const claudeRestartBtn = app.page
       .locator('[role="dialog"] button:visible, [data-sonner-toast] button:visible')
       .filter({ hasText: /^Restart/i })
       .first()
-    if (await claudeRestartBtn.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)) {
+    const restartBtnVisible = await claudeRestartBtn.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false)
+    log(`[${caseId}:6b-claude] clickedClaudeMenu=${clickedClaudeMenu} restartBtnVisible=${restartBtnVisible}`)
+    if (restartBtnVisible) {
       await claudeRestartBtn.click({ force: true })
     }
     const { hit: claudeStartB } = await app.waitLogEvent(
