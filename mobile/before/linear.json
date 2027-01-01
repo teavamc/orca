@@ -1,0 +1,35 @@
+{
+  "observed": {
+    "events": [
+      "start linear.searchIssues",
+      "reply linear.searchIssues",
+      "start github.workItem",
+      "reply github.workItem"
+    ],
+    "text": "Start from\nDone\nStart typing to search Linear issues.\nSmart\nGitHub\nLinear\nGitLab\nBranch\nName",
+    "spinners": 0
+  },
+  "calls": [
+    {
+      "method": "linear.searchIssues",
+      "params": {
+        "query": "#8",
+        "limit": 50
+      }
+    },
+    {
+      "method": "github.workItem",
+      "params": {
+        "repo": "id:alpha",
+        "number": 8
+      }
+    }
+  ],
+  "events": [
+    "start linear.searchIssues",
+    "reply linear.searchIssues",
+    "start github.workItem",
+    "reply github.workItem"
+  ],
+  "selected": []
+}

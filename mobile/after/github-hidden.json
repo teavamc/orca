@@ -1,0 +1,39 @@
+{
+  "observed": {
+    "events": [
+      "start gitlab.listWorkItems",
+      "reply gitlab.listWorkItems",
+      "start repo.searchRefs",
+      "reply repo.searchRefs"
+    ],
+    "text": "Start from\nDone\nUse \"https://github.com/org/beta/issues/8\"\nName this workspace\nSmart\nGitLab\nBranch\nName",
+    "spinners": 0
+  },
+  "calls": [
+    {
+      "method": "gitlab.listWorkItems",
+      "params": {
+        "repo": "id:alpha",
+        "state": "opened",
+        "page": 1,
+        "perPage": 50,
+        "query": "https://github.com/org/beta/issues/8"
+      }
+    },
+    {
+      "method": "repo.searchRefs",
+      "params": {
+        "repo": "id:alpha",
+        "query": "https://github.com/org/beta/issues/8",
+        "limit": 20
+      }
+    }
+  ],
+  "events": [
+    "start gitlab.listWorkItems",
+    "reply gitlab.listWorkItems",
+    "start repo.searchRefs",
+    "reply repo.searchRefs"
+  ],
+  "selected": []
+}

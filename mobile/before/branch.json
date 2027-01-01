@@ -1,0 +1,25 @@
+{
+  "observed": {
+    "events": [
+      "start repo.searchRefs",
+      "reply repo.searchRefs"
+    ],
+    "text": "Start from\nDone\nCreate branch \"#8\"\nNew branch\nSmart\nGitHub\nGitLab\nBranch\nName",
+    "spinners": 0
+  },
+  "calls": [
+    {
+      "method": "repo.searchRefs",
+      "params": {
+        "repo": "id:alpha",
+        "query": "#8",
+        "limit": 20
+      }
+    }
+  ],
+  "events": [
+    "start repo.searchRefs",
+    "reply repo.searchRefs"
+  ],
+  "selected": []
+}

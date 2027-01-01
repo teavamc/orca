@@ -1,0 +1,51 @@
+{
+  "observed": {
+    "events": [
+      "start gitlab.listWorkItems",
+      "reply gitlab.listWorkItems"
+    ],
+    "text": "Start from\nDone\nUpdate Linux workflow\nMR !8\nOpened\nOpen\nMerged\nClosed\nAll\nSmart\nGitHub\nGitLab\nBranch\nName",
+    "spinners": 0
+  },
+  "calls": [
+    {
+      "method": "gitlab.listWorkItems",
+      "params": {
+        "repo": "id:alpha",
+        "state": "opened",
+        "page": 1,
+        "perPage": 50,
+        "query": "!8"
+      }
+    }
+  ],
+  "events": [
+    "start gitlab.listWorkItems",
+    "reply gitlab.listWorkItems"
+  ],
+  "selected": [
+    {
+      "provider": "gitlab",
+      "item": {
+        "id": "gitlab-mr-org/a-8",
+        "type": "mr",
+        "number": 8,
+        "title": "Update Linux workflow",
+        "state": "opened",
+        "url": "https://gitlab.example.org/org/a/-/merge_requests/8",
+        "updatedAt": "2026-12-30T11:00:00Z",
+        "labels": [],
+        "author": null,
+        "branchName": "linux",
+        "baseRefName": "main",
+        "isCrossRepository": false,
+        "repoId": "alpha",
+        "projectRef": {
+          "host": "gitlab.example.org",
+          "path": "org/a"
+        }
+      }
+    }
+  ],
+  "closed": "source"
+}

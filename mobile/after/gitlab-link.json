@@ -1,0 +1,62 @@
+{
+  "observed": {
+    "events": [
+      "start gitlab.listWorkItems",
+      "reply gitlab.listWorkItems",
+      "start gitlab.workItemByPath",
+      "reply gitlab.workItemByPath"
+    ],
+    "text": "Start from\nDone\nRestore build cache on Linux\nIssue #8\nOpened\nOpen\nMerged\nClosed\nAll\nSmart\nGitHub\nGitLab\nBranch\nName",
+    "spinners": 0
+  },
+  "calls": [
+    {
+      "method": "gitlab.listWorkItems",
+      "params": {
+        "repo": "id:alpha",
+        "state": "opened",
+        "page": 1,
+        "perPage": 50,
+        "query": "https://gitlab.example.org/org/a/-/issues/8"
+      }
+    },
+    {
+      "method": "gitlab.workItemByPath",
+      "params": {
+        "repo": "id:alpha",
+        "host": "gitlab.example.org",
+        "path": "org/a",
+        "iid": 8,
+        "type": "issue"
+      }
+    }
+  ],
+  "events": [
+    "start gitlab.listWorkItems",
+    "reply gitlab.listWorkItems",
+    "start gitlab.workItemByPath",
+    "reply gitlab.workItemByPath"
+  ],
+  "selected": [
+    {
+      "provider": "gitlab",
+      "item": {
+        "id": "gitlab-issue-org/a-8",
+        "type": "issue",
+        "number": 8,
+        "title": "Restore build cache on Linux",
+        "state": "opened",
+        "url": "https://gitlab.example.org/org/a/-/issues/8",
+        "updatedAt": "2026-12-30T11:00:00Z",
+        "labels": [],
+        "author": null,
+        "repoId": "alpha",
+        "projectRef": {
+          "host": "gitlab.example.org",
+          "path": "org/a"
+        }
+      }
+    }
+  ],
+  "closed": "source"
+}

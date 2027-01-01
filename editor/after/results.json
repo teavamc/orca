@@ -1,0 +1,415 @@
+{
+  "revision": "630b522274200fd390e3d45ddce46ad2ea481cbd",
+  "chromium": "156.0.8078.79",
+  "node": "v24.22.3",
+  "records": [
+    {
+      "source": "![plot](chart(1).svg)",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "chart(1).svg",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 156
+    },
+    {
+      "source": "![plot](chart(1).svg)",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "chart(1).svg",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 156
+    },
+    {
+      "source": "![plot](chart-1.svg)",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "chart-1.svg",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 156
+    }
+  ],
+  "cases": [
+    {
+      "text": "![plot](chart(1).svg)",
+      "actual": {
+        "source": "![plot](chart(1).svg)",
+        "nodes": [
+          {
+            "type": "image",
+            "attrs": {
+              "src": "chart(1).svg",
+              "alt": "plot",
+              "title": null,
+              "width": null,
+              "height": null
+            }
+          }
+        ],
+        "width": 156
+      },
+      "correct": true,
+      "reopened": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "chart(1).svg",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "![plot](plot((x)).png)",
+      "actual": {
+        "source": "![plot](plot((x)).png)",
+        "nodes": [
+          {
+            "type": "image",
+            "attrs": {
+              "src": "plot((x)).png",
+              "alt": "plot",
+              "title": null,
+              "width": null,
+              "height": null
+            }
+          }
+        ],
+        "width": 0
+      },
+      "correct": true,
+      "reopened": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "plot((x)).png",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "![plot](dir(a)/chart(b).svg)",
+      "actual": {
+        "source": "![plot](dir(a)/chart(b).svg)",
+        "nodes": [
+          {
+            "type": "image",
+            "attrs": {
+              "src": "dir(a)/chart(b).svg",
+              "alt": "plot",
+              "title": null,
+              "width": null,
+              "height": null
+            }
+          }
+        ],
+        "width": 0
+      },
+      "correct": true,
+      "reopened": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "dir(a)/chart(b).svg",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "![plot](chart-1.svg)",
+      "actual": {
+        "source": "![plot](chart-1.svg)",
+        "nodes": [
+          {
+            "type": "image",
+            "attrs": {
+              "src": "chart-1.svg",
+              "alt": "plot",
+              "title": null,
+              "width": null,
+              "height": null
+            }
+          }
+        ],
+        "width": 156
+      },
+      "correct": true,
+      "reopened": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "chart-1.svg",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "![plot](chart%281%29.svg)",
+      "actual": {
+        "source": "![plot](chart%281%29.svg)",
+        "nodes": [
+          {
+            "type": "image",
+            "attrs": {
+              "src": "chart%281%29.svg",
+              "alt": "plot",
+              "title": null,
+              "width": null,
+              "height": null
+            }
+          }
+        ],
+        "width": 0
+      },
+      "correct": true,
+      "reopened": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "chart%281%29.svg",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "![plot](x.png)",
+      "actual": {
+        "source": "![plot](x.png)",
+        "nodes": [
+          {
+            "type": "image",
+            "attrs": {
+              "src": "x.png",
+              "alt": "plot",
+              "title": null,
+              "width": null,
+              "height": null
+            }
+          }
+        ],
+        "width": 0
+      },
+      "correct": true,
+      "reopened": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "x.png",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "![plot](https://fixture.invalid/chart(1).svg)",
+      "actual": {
+        "source": "![plot](https://fixture.invalid/chart(1).svg)",
+        "nodes": [
+          {
+            "type": "image",
+            "attrs": {
+              "src": "https://fixture.invalid/chart(1).svg",
+              "alt": "plot",
+              "title": null,
+              "width": null,
+              "height": null
+            }
+          }
+        ],
+        "width": 156
+      },
+      "correct": true,
+      "reopened": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "https://fixture.invalid/chart(1).svg",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ]
+    }
+  ],
+  "partial": {
+    "source": "!\\[plot\\](chart(1)",
+    "nodes": [
+      {
+        "type": "text",
+        "text": "![plot](chart(1)"
+      }
+    ]
+  },
+  "undo": {
+    "source": "!\\[plot\\](chart(1).svg)",
+    "nodes": [
+      {
+        "type": "text",
+        "text": "![plot](chart(1).svg)"
+      }
+    ]
+  },
+  "extra": {
+    "escapeClose": {
+      "source": "![plot](part\\)two.png)",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "part\\)two.png",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 0
+    },
+    "escapeOpen": {
+      "source": "![plot](part\\(two.png)",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "part\\(two.png",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 0
+    },
+    "angle": {
+      "source": "![plot](<part(1.svg>)",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "<part(1.svg>",
+            "alt": "plot",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 0
+    },
+    "title": {
+      "source": "![plot](chart(1).svg \"Plot\")",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "chart(1).svg",
+            "alt": "plot",
+            "title": "Plot",
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 156
+    },
+    "codeAlt": {
+      "source": "![`[`](x.png)",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "x.png",
+            "alt": "`[`",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 0
+    },
+    "emptyAlt": {
+      "source": "![](chart(1).svg)",
+      "nodes": [
+        {
+          "type": "image",
+          "attrs": {
+            "src": "chart(1).svg",
+            "alt": "",
+            "title": null,
+            "width": null,
+            "height": null
+          }
+        }
+      ],
+      "width": 156
+    },
+    "escapedClosePartial": {
+      "source": "!\\[plot\\](part\\\\)",
+      "nodes": [
+        {
+          "type": "text",
+          "text": "![plot](part\\)"
+        }
+      ]
+    },
+    "anglePartial": {
+      "source": "!\\[plot\\](&lt;chart(1)",
+      "nodes": [
+        {
+          "type": "text",
+          "text": "![plot](<chart(1)"
+        }
+      ]
+    }
+  }
+}

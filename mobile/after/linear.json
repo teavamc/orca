@@ -1,0 +1,24 @@
+{
+  "observed": {
+    "events": [
+      "start linear.searchIssues",
+      "reply linear.searchIssues"
+    ],
+    "text": "Start from\nDone\nStart typing to search Linear issues.\nSmart\nGitHub\nLinear\nGitLab\nBranch\nName",
+    "spinners": 0
+  },
+  "calls": [
+    {
+      "method": "linear.searchIssues",
+      "params": {
+        "query": "#8",
+        "limit": 50
+      }
+    }
+  ],
+  "events": [
+    "start linear.searchIssues",
+    "reply linear.searchIssues"
+  ],
+  "selected": []
+}

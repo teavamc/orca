@@ -1,0 +1,3 @@
+$ node scripts/build-terminal-webview-engine.mjs && node scripts/build-katex-page-style.mjs && node scripts/build-terminal-document-script.mjs && node scripts/build-compressed-locale-catalogs.mjs
+$ node ../config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=mobile/tsconfig.json --bun-threads=2
+✓ No type errors in 8,174 files [1.70s]

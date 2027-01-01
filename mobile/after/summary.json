@@ -1,0 +1,119 @@
+[
+  {
+    "test": "tab",
+    "query": "#8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": true,
+    "selected": "gitlab"
+  },
+  {
+    "test": "add",
+    "query": "#8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": true,
+    "selected": "gitlab"
+  },
+  {
+    "test": "smart-hidden",
+    "query": "#8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": true,
+    "selected": "gitlab"
+  },
+  {
+    "test": "switch",
+    "query": "https://github.com/org/beta/issues/8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": false,
+    "selected": "github"
+  },
+  {
+    "test": "github-hidden",
+    "query": "https://github.com/org/beta/issues/8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": false,
+    "selected": null
+  },
+  {
+    "test": "linear",
+    "query": "#8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": false,
+    "selected": null
+  },
+  {
+    "test": "gitlab-in-github",
+    "query": "https://gitlab.example.org/org/a/-/issues/8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": false,
+    "selected": null
+  },
+  {
+    "test": "mr",
+    "query": "!8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": false,
+    "selected": "gitlab"
+  },
+  {
+    "test": "gitlab-link",
+    "query": "https://gitlab.example.org/org/a/-/issues/8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 1,
+    "switchShown": false,
+    "issueShown": true,
+    "selected": "gitlab"
+  },
+  {
+    "test": "github-number",
+    "query": "#8",
+    "githubNumberRequests": 1,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": false,
+    "selected": "github"
+  },
+  {
+    "test": "smart",
+    "query": "#8",
+    "githubNumberRequests": 1,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": true,
+    "selected": "github"
+  },
+  {
+    "test": "branch",
+    "query": "#8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": false,
+    "issueShown": false,
+    "selected": null
+  },
+  {
+    "test": "fresh",
+    "query": "https://github.com/org/beta/issues/8",
+    "githubNumberRequests": 0,
+    "gitlabPathRequests": 0,
+    "switchShown": true,
+    "issueShown": false,
+    "selected": "github"
+  }
+]
