@@ -116,6 +116,10 @@ export function useSmartWorkspaceSource(args: UseSmartWorkspaceSourceArgs) {
   >(new Map())
 
   useEffect(() => {
+    // A clear and re-paste can both happen before the search timer fires.
+    if (dismissedPasteRef.current && dismissedPasteRef.current !== query.trim()) {
+      dismissedPasteRef.current = ''
+    }
     if (!client || !enabled || mode === 'text') {
       setResult(null)
       setLoading(false)
@@ -320,8 +324,8 @@ async function runSmartSearch(args: {
     return { fan: EMPTY_FAN, paste, crossRepoPrompt: null }
   }
 
-  const intent =
-    mode === 'branches' || dismissedPasteRef.current === query.trim() ? null : args.intent
+  const isDismissed = () => dismissedPasteRef.current === query.trim()
+  const intent = mode === 'branches' || isDismissed() ? null : args.intent
   // Exact paste lookup and provider search use independent endpoints; run together to avoid a second round-trip delay.
   const [fan, pasteLookup] = await Promise.all([
     fanOutSmartSearch(args),
@@ -332,5 +336,10 @@ async function runSmartSearch(args: {
         )
       : Promise.resolve(EMPTY_PASTE_LOOKUP)
   ])
-  return { fan, paste: pasteLookup.paste, crossRepoPrompt: pasteLookup.crossRepoPrompt }
+  return {
+    fan,
+    paste: pasteLookup.paste,
+    // Cancel can arrive while a refresh of the same query is in flight.
+    crossRepoPrompt: isDismissed() ? null : pasteLookup.crossRepoPrompt
+  }
 }
