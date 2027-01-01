@@ -39,11 +39,11 @@ const EMPTY: Omit<SmartFanOutResult, 'needsGitHubRemote' | 'error'> = {
   branches: []
 }
 
-function shouldSearchGitHub(mode: SmartNameMode, githubAvailable: boolean): boolean {
+export function shouldSearchGitHub(mode: SmartNameMode, githubAvailable: boolean): boolean {
   return githubAvailable && (mode === 'smart' || mode === 'github')
 }
 
-function shouldSearchGitLab(mode: SmartNameMode, gitlabAvailable: boolean): boolean {
+export function shouldSearchGitLab(mode: SmartNameMode, gitlabAvailable: boolean): boolean {
   return gitlabAvailable && (mode === 'smart' || mode === 'gitlab')
 }
 

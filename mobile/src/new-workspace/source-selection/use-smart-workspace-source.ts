@@ -12,7 +12,12 @@ import type { JiraIssue, JiraSite, JiraSiteSelection } from '#shared/jira/jira-t
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { parseGitLabIssueOrMRLink } from '#shared/new-workspace/gitlab-links'
-import { fanOutSmartSearch, type SmartFanOutResult } from './smart-source-fan-out'
+import {
+  fanOutSmartSearch,
+  shouldSearchGitHub,
+  shouldSearchGitLab,
+  type SmartFanOutResult
+} from './smart-source-fan-out'
 import { lookupJiraIssueByUrl } from '../../tasks/providers/jira/jira-mobile-url-lookup'
 import type { MrStateFilter } from './mobile-composer-source-types'
 import {
@@ -351,11 +356,15 @@ async function runSmartSearch(args: {
     dismissed.client === client &&
     dismissed.repoId === repoId &&
     dismissed.query === query.trim()
-  const intent = mode === 'branches' || isDismissed ? null : args.intent
+  const intent = isDismissed ? null : args.intent
+  const providerEnabled =
+    intent?.kind === 'gitlab-link'
+      ? shouldSearchGitLab(mode, args.gitlabAvailable)
+      : shouldSearchGitHub(mode, args.githubAvailable)
   // Exact paste lookup and provider search use independent endpoints; run together to avoid a second round-trip delay.
   const [fan, pasteLookup] = await Promise.all([
     fanOutSmartSearch(args),
-    intent && repoId
+    intent && repoId && providerEnabled
       ? resolvePastedItem({ client, intent, repoId, repos, repoSlugCache }).catch(
           // Failed exact lookup can still use provider fan-out results.
           () => EMPTY_PASTE_LOOKUP
