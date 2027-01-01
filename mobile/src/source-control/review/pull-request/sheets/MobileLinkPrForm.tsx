@@ -33,6 +33,10 @@ type Props = {
 // Desktop's parser accepts any GitHub/GitLab host (GHES and self-managed included).
 function parseReviewReference(input: string, provider: PrSidebarProvider): number | null {
   if (provider === 'gitlab') {
+    // GitLab issues (#) and merge requests (!) can share the same number.
+    if (input.trimStart().startsWith('#')) {
+      return null
+    }
     const link = parseGitLabIssueOrMRLink(input)
     if (link) {
       return link.type === 'mr' && isPositiveSafeInteger(link.number) ? link.number : null
