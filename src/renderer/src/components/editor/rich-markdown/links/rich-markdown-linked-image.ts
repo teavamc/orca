@@ -1,6 +1,7 @@
 import Image from '@tiptap/extension-image'
 import { InputRule, type Editor, type JSONContent } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
+import { isEscapedAt } from '#shared/markdown/markdown-plain-delimiters'
 import { prepareCodeText } from '../document/rich-markdown-code-spans'
 import { linksOnlyUrls, renderRichMarkdownLink } from './rich-markdown-link-mark'
 
@@ -9,12 +10,13 @@ const isLinkedImage = (node: JSONContent): boolean =>
 
 const isCode = (node: Node): boolean => node.marks.some((mark) => mark.type.spec.code)
 
-function hasUnmatchedOpeningBracket(text: string): boolean {
+function hasUnmatchedOpening(text: string, open: '[' | '('): boolean {
+  const close = open === '[' ? ']' : ')'
   let depth = 0
-  for (const [token] of text.matchAll(/\\.|[[\]]/g)) {
-    if (token === '[') {
+  for (const [token] of text.matchAll(/\\.|[[\]()]/g)) {
+    if (token === open) {
       depth++
-    } else if (token === ']' && depth > 0) {
+    } else if (token === close && depth > 0) {
       depth--
     }
   }
@@ -30,12 +32,20 @@ export const RichMarkdownImage = Image.extend({
         find: /(?:^|\s)(!\[((?:(?!\]\(|!\[).)*)\]\((\S+)(?:\s+["'](\S+)["'])?\))$/,
         handler: (props) => {
           const { state, range, match } = props
+          // In chart(1).svg the first ')' belongs to the filename.
+          const src = match[3]
+          if (
+            isEscapedAt(match[0], match[0].length - 1) ||
+            (src.startsWith('<') ? !src.endsWith('>') : hasUnmatchedOpening(src, '('))
+          ) {
+            return null
+          }
           const start = range.from + match[0].indexOf('![')
           const end = start + 2 + match[2].length
           const alt = state.doc.slice(start + 2, end).content.content
           // A declined link can leave an unmatched '[' in the proposed alt text.
           if (
-            hasUnmatchedOpeningBracket(alt.map((node) => (isCode(node) ? ' ' : node.text)).join(''))
+            hasUnmatchedOpening(alt.map((node) => (isCode(node) ? ' ' : node.text)).join(''), '[')
           ) {
             return null
           }
