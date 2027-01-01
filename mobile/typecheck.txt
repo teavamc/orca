@@ -1,0 +1,2 @@
+$ node ../config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --project=mobile/tsconfig.json
+✓ No type errors in 8,132 files [1455.31ms]

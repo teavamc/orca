@@ -1,0 +1,11 @@
+PASS normal {"ids":["model-a","model-b"],"sent":[["engine","model-b"]],"values":{"engine":"model-b","context_size":"small","deliberation":"low"}}
+PASS reversed {"ids":["model-a","model-b"],"sent":[["engine","model-b"]],"values":{"engine":"model-b","model":"small","deliberation":"low"}}
+PASS legacy {"ids":["model-a","model-b"],"sent":[["model","model-b"]],"values":{"model":"model-b","deliberation":"low"}}
+PASS nullCategory {"ids":["model-a","model-b"],"sent":[["model","model-b"]],"values":{"model":"model-b","deliberation":"low"}}
+PASS vendorCategory {"ids":["model-a","model-b"],"sent":[["model","model-b"]],"values":{"model":"model-b","deliberation":"low"}}
+PASS booleanFirst {"ids":["model-a","model-b"],"sent":[["engine","model-b"]],"values":{"model":true,"engine":"model-b","deliberation":"low"}}
+PASS grouped {"ids":["model-a","model-b"],"sent":[["engine","model-b"]],"values":{"engine":"model-b","deliberation":"low"}}
+PASS collision {"ids":["model-a","model-b"],"sent":[["engine","model-b"]],"values":{"model":"small","engine":"model-b","deliberation":"low"}}
+PASS effort-reply-engine {"sent":[["deliberation","high"]],"result":"rejected","expected":"rejected","values":{"model":"small","engine":"model-a","deliberation":"low"}}
+PASS effort-reply-model {"sent":[["deliberation","high"]],"result":"accepted","expected":"accepted","values":{"model":"internal","engine":"model-a","deliberation":"high"}}
+10 passed, 0 failed

@@ -1,0 +1,11 @@
+PASS healthy gitlab {"host":[8,7],"picker":[8,7],"error":null,"notice":""}
+PASS healthy smart {"host":[8,7],"picker":[8,7],"error":null,"notice":""}
+FAIL issue timeout gitlab {"host":[8],"picker":[],"error":"network_error","notice":"Network error — check your connection."}
+FAIL issue timeout smart {"host":[8],"picker":[],"error":"network_error","notice":""}
+FAIL MR timeout gitlab {"host":[7],"picker":[],"error":"network_error","notice":"Network error — check your connection."}
+FAIL MR timeout smart {"host":[7],"picker":[],"error":"network_error","notice":""}
+PASS issues disabled gitlab {"host":[8],"picker":[8],"error":null,"notice":""}
+PASS issues disabled smart {"host":[8],"picker":[8],"error":null,"notice":""}
+PASS both timed out gitlab {"host":[],"picker":[],"error":"network_error","notice":"Network error — check your connection."}
+PASS both timed out smart {"host":[],"picker":[],"error":"network_error","notice":""}
+6 passed, 4 failed

@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "gitlab-mr-org/a-8",
+      "type": "mr",
+      "number": 8,
+      "title": "Fix the Linux build",
+      "state": "opened",
+      "url": "https://gitlab.example.org/org/a/-/merge_requests/8",
+      "labels": [],
+      "updatedAt": "2026-12-30T12:00:00Z",
+      "author": null,
+      "branchName": "linux",
+      "baseRefName": "main",
+      "isCrossRepository": false,
+      "repoId": "org/a",
+      "projectRef": {
+        "host": "gitlab.example.org",
+        "path": "org/a"
+      }
+    }
+  ],
+  "page": 1,
+  "perPage": 50,
+  "totalCount": 1,
+  "totalPages": 1,
+  "error": {
+    "type": "network_error",
+    "message": "Network error — check your connection."
+  }
+}

@@ -1,0 +1,20 @@
+PASS gitlab both listed {"numbers":[7,8],"message":""}
+PASS smart both listed {"numbers":[7,8],"message":""}
+PASS gitlab MR alone {"numbers":[8],"message":""}
+PASS smart MR alone {"numbers":[8],"message":""}
+PASS gitlab issue alone {"numbers":[7],"message":""}
+PASS smart issue alone {"numbers":[7],"message":""}
+PASS gitlab issues failed {"numbers":[8],"message":"The request timed out."}
+PASS smart issues failed {"numbers":[8],"message":""}
+PASS gitlab MRs failed {"numbers":[7],"message":"The request timed out."}
+PASS smart MRs failed {"numbers":[7],"message":""}
+PASS gitlab no usable rows {"numbers":[],"message":"The request timed out."}
+PASS smart no usable rows {"numbers":[],"message":""}
+PASS gitlab no project {"numbers":[],"message":""}
+PASS smart no project {"numbers":[],"message":""}
+PASS gitlab transport refusal {"numbers":[],"message":"Host unavailable."}
+PASS smart transport refusal {"numbers":[],"message":""}
+PASS gitlab stopped WSL {"numbers":[],"message":"WSL distro 'Test' is not running. Open a terminal in it to start it."}
+PASS smart stopped WSL {"numbers":[],"message":""}
+PASS github GitHub only {"numbers":[],"message":""}
+19 passed, 0 failed

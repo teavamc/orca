@@ -1,0 +1,25 @@
+{
+  "calls": [
+    {
+      "repo": "id:alpha",
+      "state": "opened",
+      "page": 1,
+      "perPage": 50,
+      "query": "build"
+    },
+    {
+      "repo": "id:alpha",
+      "state": "opened",
+      "page": 1,
+      "perPage": 50,
+      "query": "build"
+    },
+    {
+      "repo": "id:alpha",
+      "state": "opened",
+      "page": 1,
+      "perPage": 50,
+      "query": "build"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+PASS gitlab both listed {"numbers":[7,8],"message":""}
+PASS smart both listed {"numbers":[7,8],"message":""}
+PASS gitlab MR alone {"numbers":[8],"message":""}
+PASS smart MR alone {"numbers":[8],"message":""}
+PASS gitlab issue alone {"numbers":[7],"message":""}
+PASS smart issue alone {"numbers":[7],"message":""}
+FAIL gitlab issues failed {"numbers":[],"expectedNumbers":[8],"message":"The request timed out.","assertion":"Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ []\n- [\n-   8\n- ]\n"}
+FAIL smart issues failed {"numbers":[],"expectedNumbers":[8],"message":"","assertion":"Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ []\n- [\n-   8\n- ]\n"}
+FAIL gitlab MRs failed {"numbers":[],"expectedNumbers":[7],"message":"The request timed out.","assertion":"Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ []\n- [\n-   7\n- ]\n"}
+FAIL smart MRs failed {"numbers":[],"expectedNumbers":[7],"message":"","assertion":"Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ []\n- [\n-   7\n- ]\n"}
+PASS gitlab no usable rows {"numbers":[],"message":"The request timed out."}
+PASS smart no usable rows {"numbers":[],"message":""}
+PASS gitlab no project {"numbers":[],"message":""}
+PASS smart no project {"numbers":[],"message":""}
+PASS gitlab transport refusal {"numbers":[],"message":"Host unavailable."}
+PASS smart transport refusal {"numbers":[],"message":""}
+PASS gitlab stopped WSL {"numbers":[],"message":"WSL distro 'Test' is not running. Open a terminal in it to start it."}
+PASS smart stopped WSL {"numbers":[],"message":""}
+PASS github GitHub only {"numbers":[],"message":""}
+15 passed, 4 failed
