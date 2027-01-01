@@ -1,0 +1,37 @@
+{
+  "calls": [
+    {
+      "method": "github.listWorkItems",
+      "params": {
+        "repo": "id:alpha",
+        "limit": 36,
+        "query": "https://github.com/org/beta/issues/8"
+      }
+    },
+    {
+      "method": "github.workItemByOwnerRepo",
+      "params": {
+        "repo": "id:beta",
+        "owner": "org",
+        "ownerRepo": "beta",
+        "host": "github.com",
+        "number": 8,
+        "type": "issue"
+      }
+    }
+  ],
+  "selected": [
+    {
+      "id": "issue-8",
+      "type": "issue",
+      "number": 8,
+      "title": "Broken build",
+      "state": "OPEN",
+      "url": "https://github.com/org/beta/issues/8",
+      "labels": [],
+      "repoId": "beta"
+    }
+  ],
+  "repo": "beta",
+  "closed": "source"
+}

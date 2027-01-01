@@ -1,0 +1,80 @@
+[
+  {
+    "test": "cancel",
+    "exactLookups": [
+      8
+    ],
+    "selected": 8,
+    "promptAtEnd": false
+  },
+  {
+    "test": "timeout",
+    "exactLookups": [
+      8,
+      8
+    ],
+    "selected": 8,
+    "promptAtEnd": false
+  },
+  {
+    "test": "rapid",
+    "exactLookups": [
+      8
+    ],
+    "selected": 8,
+    "promptAtEnd": false
+  },
+  {
+    "test": "reopen",
+    "exactLookups": [
+      8
+    ],
+    "selected": 8,
+    "promptAtEnd": false
+  },
+  {
+    "test": "pr",
+    "exactLookups": [
+      8
+    ],
+    "selected": 8,
+    "promptAtEnd": false
+  },
+  {
+    "test": "unchanged",
+    "exactLookups": [],
+    "selected": null,
+    "promptAtEnd": false
+  },
+  {
+    "test": "fresh",
+    "exactLookups": [
+      8
+    ],
+    "selected": 8,
+    "promptAtEnd": false
+  },
+  {
+    "test": "different",
+    "exactLookups": [
+      9
+    ],
+    "selected": 9,
+    "promptAtEnd": false
+  },
+  {
+    "test": "late",
+    "exactLookups": [
+      8,
+      9
+    ],
+    "selected": 9,
+    "promptAtEnd": false
+  },
+  {
+    "test": "during-refresh",
+    "exactLookups": [],
+    "selected": null,
+    "promptAtEnd": false
+  }
+]

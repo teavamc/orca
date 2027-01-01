@@ -1,0 +1,423 @@
+{
+  "mode": "before",
+  "source": "mobile/src/source-control/review/pull-request/sheets/MobileLinkPrForm.tsx",
+  "blob": "ec034dc1e3c906e20621d7e4ce9bfd0778eb1165",
+  "version": {
+    "chromium": "156.0.8078.79",
+    "node": "v24.22.3"
+  },
+  "summary": {
+    "cases": 15,
+    "linked": 10,
+    "blocked": 5
+  },
+  "rows": [
+    {
+      "name": "issue marker",
+      "provider": "gitlab",
+      "input": "#8",
+      "taskLabel": "App #8",
+      "label": "Link !8",
+      "enabled": true,
+      "action": "click",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedGitLabMR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedGitLabMR": 8,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": null,
+        "linkedGitLabMR": 8,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "gitlab",
+            "type": "mr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "issue marker return",
+      "provider": "gitlab",
+      "input": "#8",
+      "taskLabel": "App #8",
+      "label": "Link !8",
+      "enabled": true,
+      "action": "Enter",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedGitLabMR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedGitLabMR": 8,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": null,
+        "linkedGitLabMR": 8,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "gitlab",
+            "type": "mr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "padded issue marker",
+      "provider": "gitlab",
+      "input": "  #8  ",
+      "taskLabel": null,
+      "label": "Link !8",
+      "enabled": true,
+      "action": "Enter",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedGitLabMR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedGitLabMR": 8,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": null,
+        "linkedGitLabMR": 8,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "gitlab",
+            "type": "mr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "MR marker",
+      "provider": "gitlab",
+      "input": "!8",
+      "taskLabel": "App !8",
+      "label": "Link !8",
+      "enabled": true,
+      "action": "click",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedGitLabMR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedGitLabMR": 8,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": null,
+        "linkedGitLabMR": 8,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "gitlab",
+            "type": "mr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "number",
+      "provider": "gitlab",
+      "input": "8",
+      "taskLabel": null,
+      "label": "Link !8",
+      "enabled": true,
+      "action": "Enter",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedGitLabMR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedGitLabMR": 8,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": null,
+        "linkedGitLabMR": 8,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "gitlab",
+            "type": "mr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "padded MR marker",
+      "provider": "gitlab",
+      "input": "  !8  ",
+      "taskLabel": null,
+      "label": "Link !8",
+      "enabled": true,
+      "action": "Enter",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedGitLabMR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedGitLabMR": 8,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": null,
+        "linkedGitLabMR": 8,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "gitlab",
+            "type": "mr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "MR URL",
+      "provider": "gitlab",
+      "input": "https://gitlab.com/team/app/-/merge_requests/8",
+      "taskLabel": null,
+      "label": "Link !8",
+      "enabled": true,
+      "action": "click",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedGitLabMR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedGitLabMR": 8,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": null,
+        "linkedGitLabMR": 8,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "gitlab",
+            "type": "mr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "self-managed MR URL",
+      "provider": "gitlab",
+      "input": "https://git.example.test:8443/team/sub/app/-/merge_requests/8#note_12",
+      "taskLabel": null,
+      "label": "Link !8",
+      "enabled": true,
+      "action": "Enter",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedGitLabMR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedGitLabMR": 8,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": null,
+        "linkedGitLabMR": 8,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "gitlab",
+            "type": "mr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "issue URL",
+      "provider": "gitlab",
+      "input": "https://gitlab.com/team/app/-/issues/8",
+      "taskLabel": null,
+      "label": "Link merge request",
+      "enabled": false,
+      "action": "Enter",
+      "writes": [],
+      "refresh": null
+    },
+    {
+      "name": "work item URL",
+      "provider": "gitlab",
+      "input": "https://gitlab.com/team/app/-/work_items/8",
+      "taskLabel": null,
+      "label": "Link merge request",
+      "enabled": false,
+      "action": "Enter",
+      "writes": [],
+      "refresh": null
+    },
+    {
+      "name": "zero",
+      "provider": "gitlab",
+      "input": "!0",
+      "taskLabel": null,
+      "label": "Link merge request",
+      "enabled": false,
+      "action": "Enter",
+      "writes": [],
+      "refresh": null
+    },
+    {
+      "name": "unsafe integer",
+      "provider": "gitlab",
+      "input": "!9007199254740992",
+      "taskLabel": null,
+      "label": "Link merge request",
+      "enabled": false,
+      "action": "Enter",
+      "writes": [],
+      "refresh": null
+    },
+    {
+      "name": "GitHub PR marker",
+      "provider": "github",
+      "input": "#8",
+      "taskLabel": null,
+      "label": "Link #8",
+      "enabled": true,
+      "action": "Enter",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedPR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedPRNumber": 8,
+        "fallbackPRNumber": null,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": 8,
+        "linkedGitLabMR": null,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "github",
+            "type": "pr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "GitHub PR URL",
+      "provider": "github",
+      "input": "https://github.com/team/app/pull/8",
+      "taskLabel": null,
+      "label": "Link #8",
+      "enabled": true,
+      "action": "click",
+      "writes": [
+        {
+          "method": "worktree.set",
+          "params": {
+            "worktree": "id:current",
+            "linkedPR": 8
+          }
+        }
+      ],
+      "refresh": {
+        "branch": "feature",
+        "linkedPRNumber": 8,
+        "fallbackPRNumber": null,
+        "currentHeadOid": null
+      },
+      "normalized": {
+        "linkedPR": 8,
+        "linkedGitLabMR": null,
+        "linkedGitLabIssue": null,
+        "linkedItems": [
+          {
+            "provider": "github",
+            "type": "pr",
+            "number": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "GitHub issue URL",
+      "provider": "github",
+      "input": "https://github.com/team/app/issues/8",
+      "taskLabel": null,
+      "label": "Link pull request",
+      "enabled": false,
+      "action": "Enter",
+      "writes": [],
+      "refresh": null
+    }
+  ]
+}
